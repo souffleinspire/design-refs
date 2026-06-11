@@ -1,5 +1,7 @@
 # design-reference-search
 
+**简体中文** | [English](README.en.md)
+
 > 一个 Claude Code skill，把模糊的 UI/UX 设计需求翻译成 Dribbble 能搜出好结果的英文查询，并解释每张参考为什么值得抄、哪里不能照搬。
 >
 > A Claude Code skill that translates fuzzy UI/UX design intents into high-signal English queries for Dribbble (and similar platforms), filters out pretty-but-irrelevant shots, and explains *why* each reference is useful.
