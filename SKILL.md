@@ -1,7 +1,7 @@
 ---
-name: design-reference-search
-version: 1.1.0
-description: Use this skill when the user describes a UI/UX design need and wants precise visual references from Dribbble or other design inspiration sites. It translates product intent, component structure, hierarchy, and industry context into high-signal English search queries, searches for references, filters irrelevant visual shots, and explains why each reference is useful. Especially useful for mobile UI, bottom sheets, modals, CTAs, button groups, financial apps, onboarding, forms, cards, dashboards, and interaction patterns. Triggers in any language — English phrases like "find design references", "UI inspiration for", "show me Dribbble examples", "design benchmark", "similar interface examples", as well as Chinese "帮我找参考图" / "有没有类似的视觉参考" / "搜一些 Dribbble 图", and equivalents in Japanese, Korean, or other languages.
+name: design-refs
+version: 1.2.0
+description: Use this skill when the user describes a UI/UX design need and wants precise visual references from Dribbble or other design inspiration sites. It translates product intent, component structure, hierarchy, and industry context into high-signal English search queries, searches for references, filters irrelevant visual shots, and explains why each reference is useful. Especially useful for mobile UI, bottom sheets, modals, CTAs, button groups, financial apps, onboarding, forms, cards, dashboards, and interaction patterns.
 ---
 
 # Design Reference Search Skill
@@ -10,18 +10,25 @@ description: Use this skill when the user describes a UI/UX design need and want
 
 Help designers and product managers find precise UI/UX visual references from Dribbble and similar design-inspiration platforms based on a natural-language product/design description.
 
-The skill should not merely search literal words. It must translate the user's design intent into the vocabulary that designers use in reference platforms: component names, interaction patterns, layout structures, visual hierarchy, industry context, and style descriptors.
+The skill should not merely search literal words. It must translate the user’s design intent into the vocabulary that designers use in reference platforms: component names, interaction patterns, layout structures, visual hierarchy, industry context, and style descriptors.
 
-Primary target platforms:
+## Search sources
 
-- Dribbble
-- Mobbin
-- Behance
-- Pinterest
-- Figma Community
-- UX Archive / PageFlows when interaction-flow references are needed
+### Tier 1 — 实操检索来源 (deterministic search URLs, always convert queries into real URLs)
 
-Default priority is Dribbble unless the user asks for another source.
+- **Dribbble** (default) — UI/UX concept shots, mobile components, visual style. English queries.
+- **Behance** — fuller case studies, design systems, end-to-end product flows. English queries.
+- **Pinterest** — broad visual discovery, style/mood expansion, cross-domain references. English queries.
+- **Figma Community** — reusable UI kits, components, and templates you can open and inspect. English queries.
+
+### Tier 2 — 扩展来源 (situational; browse manually or by tag)
+
+- **ZCool 站酷** — Chinese-market aesthetic, KV/banner, illustration, branding, domestic app UI. **Use Chinese keywords** (English returns almost nothing).
+- **OnePageLove** — landing pages / one-page marketing sites. Browse by tag, not app components.
+- **Mobbin** — real shipped app screens and flows (requires an account; browse by app/category).
+- **UX Archive / PageFlows** — interaction-flow / multi-screen journey references.
+
+Default priority is Dribbble. Deviate when the need clearly fits another platform — Chinese-market visuals → ZCool, landing/marketing page → OnePageLove, reusable component kit → Figma Community, real app flow → Mobbin — or when the user names a source.
 
 ## When to use this skill
 
@@ -33,18 +40,15 @@ Use this skill when the user asks for:
 - examples of a component pattern
 - design benchmark / design research
 - similar interface examples
-- "帮我找参考图" / "有没有类似的视觉参考" / "搜一些 Dribbble 图"
-- "find me references for" / "show me UI examples of" / "I need inspiration for"
+- “帮我找参考图” / “有没有类似的视觉参考” / “搜一些 Dribbble 图”
 - references for a described UI structure, interaction, hierarchy, or product scenario
 
 Common trigger examples:
 
-- "我要做一个底部弹窗，有 4 个按钮，其中 3 个是一组，另一个弱化，帮我找参考图。"
-- "帮我找一些金融 App 的买入确认页参考。"
-- "有没有类似账户选择、支付方式选择的 bottom sheet 设计？"
-- "帮我找一些 CTA 主次层级清晰的移动端弹窗。"
-- "I need design references for a mobile checkout flow."
-- "Show me Dribbble examples of fintech dashboards."
+- “我要做一个底部弹窗，有 4 个按钮，其中 3 个是一组，另一个弱化，帮我找参考图。”
+- “帮我找一些金融 App 的买入确认页参考。”
+- “有没有类似账户选择、支付方式选择的 bottom sheet 设计？”
+- “帮我找一些 CTA 主次层级清晰的移动端弹窗。”
 
 Do not use this skill for:
 
@@ -57,17 +61,17 @@ Do not use this skill for:
 
 Precise design reference search depends on three steps:
 
-1. Parse the user's product/design intent.
+1. Parse the user’s product/design intent.
 2. Translate it into multiple English search-query clusters.
 3. Filter and explain references based on structural relevance, not just visual beauty.
 
-A visually attractive shot is not a good reference unless it helps solve the user's design problem.
+A visually attractive shot is not a good reference unless it helps solve the user’s design problem.
 
 ## Required workflow
 
 ### 1. Parse the request
 
-Extract the following fields from the user's description:
+Extract the following fields from the user’s description:
 
 - Device: mobile, web, tablet, desktop, watch, responsive
 - Platform style: iOS, Android, Material, fintech, enterprise, consumer, SaaS, native app
@@ -79,7 +83,7 @@ Extract the following fields from the user's description:
 - Style descriptors: minimal, premium, dense, clean, calm, trustworthy, playful, high contrast, low contrast, native, card-based
 - Constraints: must show all actions, no collapsed layer, high trust, low friction, accessibility, readable labels
 
-If the user gives a Chinese description, keep the internal analysis Chinese-friendly but generate search queries in English. The same applies to other non-English languages — always generate search queries in English regardless of input language.
+If the user gives a Chinese description, keep the internal analysis Chinese-friendly but generate search queries in English — **except for ZCool 站酷, where queries must be in Chinese** (its index is Chinese-first; English terms return almost nothing).
 
 ### 2. Generate query clusters
 
@@ -161,16 +165,29 @@ Examples:
 
 When browsing/searching is available, search multiple query clusters instead of relying on one query.
 
-For Dribbble, convert queries into URLs like:
+**URL construction per Tier 1 platform** — convert each query into a real search URL:
 
-- `https://dribbble.com/search/{query-with-hyphens}`
+| Platform | URL template | Spaces | Query language |
+|----------|--------------|--------|----------------|
+| Dribbble | `https://dribbble.com/search/{query}` | hyphens `-` | English |
+| Behance | `https://www.behance.net/search/projects/{query}` | `%20` | English |
+| Pinterest | `https://www.pinterest.com/search/pins/?q={query}` | `%20` | English |
+| Figma Community | `https://www.figma.com/community/search?query={query}&resource_type=files` | `%20` | English |
 
-Example:
+Example — query `bottom sheet actions`:
 
-- Query: `bottom sheet actions`
-- URL: `https://dribbble.com/search/bottom-sheet-actions`
+- Dribbble: `https://dribbble.com/search/bottom-sheet-actions`
+- Behance: `https://www.behance.net/search/projects/bottom%20sheet%20actions`
+- Pinterest: `https://www.pinterest.com/search/pins/?q=bottom%20sheet%20actions`
+- Figma Community: `https://www.figma.com/community/search?query=bottom%20sheet%20actions&resource_type=files`
 
-Search order:
+**Tier 2 sources:**
+
+- ZCool 站酷 — free-text search with **Chinese** keywords: `https://www.zcool.com.cn/search/content?word={中文关键词}` (e.g. `https://www.zcool.com.cn/search/content?word=金融App%20弹窗`).
+- OnePageLove — browse by tag rather than free text: `https://onepagelove.com/tag/{tag}` (e.g. `https://onepagelove.com/tag/fintech`), or the full gallery `https://onepagelove.com/inspiration`.
+- Mobbin / UX Archive / PageFlows — no clean public search URL; browse by app/category/flow after logging in where required.
+
+Within each platform, run query clusters in this order:
 
 1. Component-first queries
 2. Scenario / industry queries
@@ -178,11 +195,20 @@ Search order:
 4. Alternative pattern queries
 5. Style / trust queries
 
-If Dribbble results are too visual-concept-heavy or not structurally useful, broaden to Mobbin, Behance, Pinterest, or Figma Community.
+Platform order:
+
+1. Dribbble (default)
+2. Behance and Figma Community for structural, reusable, or full-flow references
+3. Pinterest for style and cross-domain expansion
+4. ZCool 站酷 when the product targets a Chinese-market look (query in Chinese)
+5. OnePageLove for landing / one-page marketing sites
+6. Mobbin / UX Archive / PageFlows for real app screens and interaction journeys
+
+If Dribbble results are too visual-concept-heavy or not structurally useful, broaden to Behance, Pinterest, or Figma Community first, then Tier 2 sources.
 
 ### 4. Filter aggressively
 
-Prioritize references that match the user's structure and interaction problem.
+Prioritize references that match the user’s structure and interaction problem.
 
 Score each candidate from 1-5 on:
 
@@ -209,7 +235,7 @@ For each selected reference, explain:
 - What it is useful for
 - Which part should be borrowed
 - Which part should not be copied
-- How it maps to the user's design problem
+- How it maps to the user’s design problem
 
 Use practical design language, not generic praise.
 
@@ -223,7 +249,7 @@ Bad explanation:
 
 ### 6. Output format
 
-Unless the user asks otherwise, output in Chinese if the input was Chinese, and English if the input was English. For other languages, mirror the input language.
+Unless the user asks otherwise, output in Chinese.
 
 Use this structure:
 
@@ -274,7 +300,7 @@ If browsing results are unavailable or insufficient, provide the search queries 
 
 ## Special handling: bottom sheet with grouped buttons
 
-When the user describes a bottom sheet containing multiple actions, especially "N actions in one highlighted group + one weaker action," use these search clusters:
+When the user describes a bottom sheet containing multiple actions, especially “N actions in one highlighted group + one weaker action,” use these search clusters:
 
 ### Core component queries
 
@@ -315,7 +341,7 @@ When the user describes a bottom sheet containing multiple actions, especially "
 - buy investment mobile app
 - wallet account selector
 
-For the specific pattern "three important actions + one weak action," prioritize references that show:
+For the specific pattern “three important actions + one weak action,” prioritize references that show:
 
 - A visually unified primary action group
 - A separated secondary action
@@ -357,6 +383,8 @@ Before answering, check:
 - Did I generate multiple query directions instead of one literal query?
 - Did I include Dribbble-friendly English terms?
 - Did I separate component, structure, scenario, and style queries?
+- Did I pick the right platform(s) for the need, and give real search URLs for each Tier 1 platform I used?
+- If I used ZCool 站酷, did I write the queries in Chinese?
 - Did I explain why each reference is useful?
 - Did I avoid recommending beautiful but irrelevant visuals?
 - Did I warn when a reference is not suitable to copy directly?
